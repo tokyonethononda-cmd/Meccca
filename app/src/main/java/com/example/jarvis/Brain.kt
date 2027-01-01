@@ -27,7 +27,7 @@ class Brain(private val context: Context) {
             )
         )
         return current.createConversation(setup).use { chat ->
-            chat.sendMessage(question).toString()
+            chat.sendMessage("$question /no_think").toString()
                 .replace(Regex("(?s)<think>.*?</think>"), "")
                 .trim()
         }
