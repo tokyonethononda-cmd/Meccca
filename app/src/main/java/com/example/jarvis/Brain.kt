@@ -4,19 +4,26 @@ import android.content.Context
 import com.google.ai.edge.litertlm.*
 import java.io.File
 
-/** Call load, ask and close from one background thread. */
 class Brain(private val context: Context) {
     val modelFile = File(context.filesDir, "model.litertlm")
     private var engine: Engine? = null
 
     fun load() {
         if (engine != null) return
+        engine = try {
+            start(Backend.GPU())
+        } catch (e: Exception) {
+            start(Backend.CPU())
+        }
+    }
+
+    private fun start(backend: Backend): Engine {
         val config = EngineConfig(
             modelPath = modelFile.absolutePath,
-            backend = Backend.CPU(),
+            backend = backend,
             cacheDir = context.cacheDir.path
         )
-        engine = Engine(config).also { it.initialize() }
+        return Engine(config).also { it.initialize() }
     }
 
     fun ask(question: String): String {
