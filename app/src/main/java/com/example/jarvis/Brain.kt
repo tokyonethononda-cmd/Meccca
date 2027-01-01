@@ -1,0 +1,40 @@
+package com.example.jarvis
+
+import android.content.Context
+import com.google.ai.edge.litertlm.*
+import java.io.File
+
+/** Call load, ask and close from one background thread. */
+class Brain(private val context: Context) {
+    val modelFile = File(context.filesDir, "model.litertlm")
+    private var engine: Engine? = null
+
+    fun load() {
+        if (engine != null) return
+        val config = EngineConfig(
+            modelPath = modelFile.absolutePath,
+            backend = Backend.CPU(),
+            cacheDir = context.cacheDir.path
+        )
+        engine = Engine(config).also { it.initialize() }
+    }
+
+    fun ask(question: String): String {
+        val current = engine ?: return "My brain isn't loaded yet."
+        val setup = ConversationConfig(
+            systemInstruction = Contents.of(
+                "You are Jarvis. Answer in one or two short sentences, no markdown."
+            )
+        )
+        return current.createConversation(setup).use { chat ->
+            chat.sendMessage(question).toString()
+                .replace(Regex("(?s)<think>.*?</think>"), "")
+                .trim()
+        }
+    }
+
+    fun close() {
+        engine?.close()
+        engine = null
+    }
+}
